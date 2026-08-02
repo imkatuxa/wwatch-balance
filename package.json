@@ -1,0 +1,19 @@
+{
+  "name": "wwatch-balance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Polling balance watcher for a single EVM address over JSON-RPC",
+  "author": "Ethan Bennett",
+  "license": "MIT",
+  "bin": {
+    "wwatch": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test tests/"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
