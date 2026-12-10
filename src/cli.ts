@@ -8,17 +8,19 @@ export interface CliOptions {
   url: string;
   intervalMs: number;
   maxPolls: number;
+  decimals: number;
   json: boolean;
   help: boolean;
 }
 
 const USAGE = [
-  "usage: wwatch <address> [--rpc <url>] [--interval <ms>] [--polls <n>] [--json]",
+  "usage: wwatch <address> [--rpc <url>] [--interval <ms>] [--polls <n>] [--decimals <n>] [--json]",
   "",
   "  <address>         0x-prefixed 20-byte account to watch",
   "  --rpc <url>       JSON-RPC endpoint (default http://localhost:8545)",
   "  --interval <ms>   delay between polls (default 5000, 0 disables)",
   "  --polls <n>       number of samples before exit (default 3)",
+  "  --decimals <n>    digits after the decimal point (default 4)",
   "  --json            print one JSON object per delta",
   "  -h, --help        print this message",
 ].join("\n");
@@ -37,6 +39,7 @@ export function parseArgs(argv: string[]): CliOptions {
     url: "http://localhost:8545",
     intervalMs: 5000,
     maxPolls: 3,
+    decimals: 4,
     json: false,
     help: false,
   };
@@ -51,6 +54,9 @@ export function parseArgs(argv: string[]): CliOptions {
       i += 1;
     } else if (token === "--polls") {
       options.maxPolls = parseCount(argv[i + 1], "--polls");
+      i += 1;
+    } else if (token === "--decimals") {
+      options.decimals = parseCount(argv[i + 1], "--decimals");
       i += 1;
     } else if (token === "--json") {
       options.json = true;
@@ -70,6 +76,7 @@ export function parseArgs(argv: string[]): CliOptions {
     if (options.address === "") throw new Error("missing address argument");
     if (!isAddress(options.address)) throw new Error("address must be 0x-prefixed and 20 bytes");
     if (options.maxPolls < 1) throw new Error("--polls must be at least 1");
+    if (options.decimals > 18) throw new Error("--decimals must be 18 or less");
     if (options.url === "") throw new Error("--rpc needs a url");
   }
   return options;
@@ -96,7 +103,9 @@ export async function main(argv: string[]): Promise<number> {
       fetcher: (url, address) => fetchBalance({ url, address }),
     });
     for (const delta of deltas) {
-      console.log(options.json ? toJsonLine(delta) : renderDelta(delta, (wei) => formatWei(wei)));
+      console.log(
+        options.json ? toJsonLine(delta) : renderDelta(delta, (wei) => formatWei(wei, options.decimals)),
+      );
     }
     return 0;
   } catch (error) {
